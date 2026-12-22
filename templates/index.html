@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#27332f">
+  <title>مشويات سمارت | إدارة المطعم</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-mark">🔥</div>
+      <p class="eyebrow">نظام إدارة المطاعم والكاشير</p>
+      <h1>مشويات <span>سمارت</span></h1>
+      <p class="muted">سجّل دخولك لبدء تشغيل المحل</p>
+      <form id="loginForm" class="login-form">
+        <label>اسم المستخدم<input id="loginUsername" autocomplete="username" value="admin" required></label>
+        <label>كلمة المرور<input id="loginPassword" type="password" autocomplete="current-password" required autofocus></label>
+        <button class="btn btn-primary btn-large" type="submit">دخول إلى النظام <span>←</span></button>
+        <div id="loginError" class="form-error"></div>
+      </form>
+      <div class="login-foot">يعمل على الشبكة المحلية للمحل</div>
+    </div>
+  </div>
+
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-icon">🔥</div><div class="brand-text"><strong>مشويات سمارت</strong><small>إدارة المطعم بذكاء</small></div><button id="toggleSidebarBtn" class="sidebar-toggle-btn" type="button" title="تصغير / تكبير القائمة">‹</button></div>
+      <div class="side-caption">القائمة الرئيسية</div>
+      <nav id="mainNav" class="main-nav">
+        <button class="nav-item active" data-page="pos"><span class="nav-icon">▦</span><span>الكاشير والبيع</span><kbd>F1</kbd></button>
+        <button class="nav-item" data-page="kitchen"><span class="nav-icon">♨</span><span>شاشة المطبخ</span><i id="kitchenCount" class="nav-count">0</i></button>
+        <button class="nav-item" data-page="orders"><span class="nav-icon">▤</span><span>الطلبات والفواتير</span></button>
+        <button class="nav-item" data-page="customers"><span class="nav-icon">♙</span><span>العملاء</span></button>
+        <div class="side-caption side-caption-spaced">الإدارة والتشغيل</div>
+        <button class="nav-item" data-page="products"><span class="nav-icon">◫</span><span>الأصناف والعروض</span></button>
+        <button class="nav-item" data-page="inventory"><span class="nav-icon">▧</span><span>المخزون والموردون</span></button>
+        <button class="nav-item" data-page="recipes"><span class="nav-icon">🧾</span><span>مكونات الأصناف</span></button>
+        <button class="nav-item" data-page="smart-offers"><span class="nav-icon">✨</span><span>العروض الذكية</span></button>
+        <button class="nav-item" data-page="stock-alerts"><span class="nav-icon">⏳</span><span>الرواقد والصلاحية</span></button>
+        <button class="nav-item" data-page="waste-losses"><span class="nav-icon">🗑️</span><span>التوالف والخسائر</span></button>
+        <button class="nav-item" data-page="shifts"><span class="nav-icon">◷</span><span>الورديات والخزينة</span></button>
+        <button class="nav-item" data-page="reports"><span class="nav-icon">▥</span><span>التقارير</span></button>
+        <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span><span>الإعدادات والنسخ الاحتياطي</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="server-status"><span class="status-dot"></span><div><strong>السيرفر المحلي</strong><small id="serverStatusText">جارٍ التحقق...</small></div></div>
+        <div class="user-mini"><div class="user-avatar">م</div><div class="user-meta"><strong id="sideUsername">مدير النظام</strong><small id="sideRole">مدير النظام</small></div><button id="logoutBtn" class="icon-btn" title="تسجيل الخروج">⇥</button></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-title"><span class="mobile-brand">🔥 مشويات سمارت</span><span id="pageTitle">الكاشير والبيع</span><small id="pageSubtitle">استقبل الطلبات وأنجز البيع بسرعة</small></div>
+        <div class="topbar-actions"><span class="live-pill"><i></i> متصل محليًا</span><span id="topDate" class="top-date"></span><button id="refreshBtn" class="icon-btn" title="تحديث البيانات">↻</button></div>
+      </header>
+
+      <section id="page-pos" class="page active-page">
+        <div class="pos-toolbar">
+          <div class="order-type-switch">
+            <button class="type-btn selected" data-type="takeaway">🥡 تيك أواي</button>
+            <button class="type-btn" data-type="dine_in">🍽 داخل المطعم</button>
+            <button class="type-btn" data-type="delivery">🛵 دليفري</button>
+            <button class="type-btn" data-type="preorder">◷ طلب مسبق</button>
+          </div>
+          <div class="pos-toolbar-right"><label class="search-box"><span>⌕</span><input id="productSearch" placeholder="ابحث عن صنف..." autocomplete="off"><kbd>/</kbd></label><button id="sizeToggle" class="btn btn-soft">حجم البطاقات: <b>تلقائي</b></button><button id="expandPosBtn" class="btn btn-soft" title="تكبير شاشة الكاشير (إخفاء القائمة الجانبية)">⛶ تكبير الكاشير</button></div>
+        </div>
+        <div class="pos-layout">
+          <section class="menu-panel">
+            <div class="section-heading"><div><h2>قائمة الطعام</h2><p>اضغط على الصنف لإضافته للطلب</p></div><span id="productCount" class="count-label">0 صنف</span></div>
+            <div id="categoryTabs" class="category-tabs"><button class="category-chip active" data-category="all">الكل</button></div>
+            <div id="productGrid" class="product-grid"><div class="empty-state">أضف الأصناف من قسم «الأصناف والعروض» لبدء البيع.</div></div>
+          </section>
+          <aside class="ticket-panel ticket-compact">
+            <div class="ticket-head"><div><h2>الطلب الحالي</h2><small id="ticketOrderType">تيك أواي</small></div><button id="clearCartBtn" class="text-btn danger-text">تفريغ</button></div>
+            <div class="customer-fields compact-cust">
+              <div class="smart-cust-wrap">
+                <input id="posCustomerSearch" autocomplete="off" placeholder="🔍 ابحث بالموبايل أو الاسم أو العنوان...">
+                <div id="posCustomerResults" class="smart-cust-results hidden"></div>
+              </div>
+              <div id="posCustomerBadge" class="smart-cust-badge hidden"></div>
+              <div id="posCustomerHistory" class="smart-cust-history hidden"></div>
+              <div id="posQuickAddBox" class="smart-quick-add hidden">
+                <div class="smart-quick-add-head"><strong>＋ إضافة عميل جديد سريع</strong><button type="button" id="posQuickAddClose" class="icon-btn" title="إلغاء">✕</button></div>
+                <input id="qaCustName" placeholder="اسم العميل *">
+                <input id="qaCustPhone" placeholder="رقم الموبايل *">
+                <input id="qaCustAddress" placeholder="العنوان / المنطقة (اختياري)">
+                <button type="button" id="posQuickAddSave" class="btn btn-primary">حفظ وتحديد للفاتورة</button>
+              </div>
+              <div class="compact-cust-pair">
+                <input id="customerName" placeholder="اسم العميل">
+                <input id="customerPhone" placeholder="رقم الموبايل">
+              </div>
+              <input id="customerAddress" class="address-field hidden" placeholder="العنوان / المنطقة">
+            </div>
+            <div class="ticket-one-action-row">
+              <button id="completeOrderBtn" class="btn btn-primary btn-large complete-btn one-btn" disabled>💾🖨💬 حفظ وطباعة وواتساب <span>←</span></button>
+              <button id="posWhatsAppBtn" class="btn btn-soft wa-mini-btn" title="إرسال عبر واتساب فقط" type="button">💬</button>
+            </div>
+            <div class="ticket-total-strip">
+              <div class="ticket-totals compact-totals">
+                <div class="grand-total compact-grand"><span>الإجمالي</span><strong id="totalValue">0.00 <small>ج.م</small></strong></div>
+                <div class="mini-sub-row"><small>قبل: <strong id="subtotalValue">0.00 ج.م</strong></small><small>خصم: <strong id="discountValue">0.00 ج.م</strong></small></div>
+              </div>
+              <div class="payment-row compact-pay"><select id="paymentMethod" title="طريقة الدفع"><option value="cash">نقدي</option><option value="card">بطاقة</option><option value="wallet">محفظة</option><option value="other">أخرى</option></select></div>
+            </div>
+            <div class="ticket-meta-strip">
+              <div class="ticket-adjustments compact-adj">
+                <label>خصم <div class="money-input"><input id="discountInput" type="number" min="0" step="0.5" value="0"><span>ج</span></div></label>
+                <label id="deliveryFeeWrap" class="hidden">توصيل <div class="money-input"><input id="deliveryFeeInput" type="number" min="0" step="0.5" value="0"><span>ج</span></div></label>
+              </div>
+              <div class="ticket-note compact-note"><input id="orderNotes" placeholder="ملاحظات المطبخ..."></div>
+            </div>
+            <div class="cart-section-label"><span>🛒 الأصناف في الفاتورة</span></div>
+            <div id="cartItems" class="cart-items"><div class="cart-empty"><span>🛒</span><strong>الطلب فارغ</strong><small>اختر أصنافًا من القائمة لإضافتها هنا</small></div></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="page-kitchen" class="page">
+        <div class="page-actions"><div><h2>طلبات المطبخ</h2><p>تحديث تلقائي كل 4 ثوانٍ</p></div><button class="btn btn-soft" id="kitchenRefresh">↻ تحديث الآن</button></div>
+        <div class="kitchen-columns"><div class="kitchen-column"><div class="column-title new-title">🟠 طلبات جديدة <b id="newOrdersCount">0</b></div><div id="kitchenNew" class="kitchen-list"></div></div><div class="kitchen-column"><div class="column-title preparing-title">🔥 قيد التجهيز <b id="preparingOrdersCount">0</b></div><div id="kitchenPreparing" class="kitchen-list"></div></div><div class="kitchen-column"><div class="column-title ready-title">✅ جاهزة <b id="readyOrdersCount">0</b></div><div id="kitchenReady" class="kitchen-list"></div></div></div>
+      </section>
+
+      <section id="page-orders" class="page">
+        <div class="page-actions"><div><h2>الطلبات والفواتير</h2><p>سجل عمليات البيع حسب اليوم</p></div><div class="inline-actions"><input id="ordersDate" type="date"><button class="btn btn-soft" id="ordersRefresh">عرض</button></div></div>
+        <div class="table-card"><table><thead><tr><th>رقم الدور</th><th>الوقت</th><th>العميل</th><th>النوع</th><th>الإجمالي</th><th>الدفع</th><th>الحالة</th><th>الكاشير</th><th></th></tr></thead><tbody id="ordersTable"><tr><td colspan="9" class="table-empty">لا توجد بيانات بعد</td></tr></tbody></table></div>
+      </section>
+
+      <section id="page-customers" class="page">
+        <div class="page-actions"><div><h2>إدارة العملاء</h2><p>ملفات العملاء وسجل تعاملاتهم</p></div><button class="btn btn-primary" id="showCustomerForm">＋ إضافة عميل</button></div>
+        <div id="customerFormCard" class="form-card hidden"><div class="form-grid"><label>اسم العميل *<input id="newCustomerName"></label><label>رقم الهاتف<input id="newCustomerPhone"></label><label>المنطقة<input id="newCustomerArea"></label><label>العنوان<input id="newCustomerAddress"></label></div><div class="form-footer"><button class="btn btn-primary" id="saveCustomerBtn">حفظ العميل</button><button class="btn btn-soft" id="cancelCustomerBtn">إلغاء</button></div><div id="customerFormError" class="form-error"></div></div>
+        <div class="list-toolbar"><label class="search-box"><span>⌕</span><input id="customerSearch" placeholder="بحث بالاسم أو الهاتف أو الكود"></label><span id="customersCount" class="muted">0 عميل</span></div>
+        <div class="table-card"><table><thead><tr><th>كود العميل</th><th>الاسم</th><th>الهاتف</th><th>المنطقة</th><th>عدد الطلبات</th><th>إجمالي التعاملات</th><th>آخر طلب</th><th></th></tr></thead><tbody id="customersTable"><tr><td colspan="8" class="table-empty">لا توجد بيانات</td></tr></tbody></table></div>
+      </section>
+
+      <section id="page-products" class="page">
+        <div class="page-actions"><div><h2>الأصناف والعروض</h2><p>إدارة قائمة الطعام وأسعار البيع</p></div><button class="btn btn-primary" id="showProductForm">＋ إضافة صنف</button></div>
+        <div id="productFormCard" class="form-card hidden"><div class="form-grid"><label>اسم الصنف *<input id="newProductName"></label><label>القسم<select id="newProductCategory"></select></label><label>سعر البيع *<input id="newProductPrice" type="number" min="0" step="0.5"></label><label>التكلفة التقديرية<input id="newProductCost" type="number" min="0" step="0.5" value="0"></label><label>وحدة البيع<input id="newProductUnit" value="قطعة"></label><label>نوع الصنف<select id="newProductKind"><option value="normal">صنف عادي</option><option value="weighted">يباع بالوزن</option><option value="offer">عرض / كومبو</option></select></label></div><div class="form-footer"><button class="btn btn-primary" id="saveProductBtn">حفظ الصنف</button><button class="btn btn-soft" id="cancelProductBtn">إلغاء</button></div><div id="productFormError" class="form-error"></div></div>
+        <div class="list-toolbar"><label class="search-box"><span>⌕</span><input id="manageProductSearch" placeholder="ابحث عن صنف"></label><button id="showCategoryForm" class="btn btn-soft">＋ إضافة قسم</button><span id="manageProductCount" class="muted"></span></div>
+        <div id="manageProductsGrid" class="manage-products-grid"></div>
+        <div id="categoryFormCard" class="form-card compact-form hidden"><label>اسم القسم الجديد<input id="newCategoryName"></label><div class="form-footer"><button id="saveCategoryBtn" class="btn btn-primary">حفظ القسم</button><button id="cancelCategoryBtn" class="btn btn-soft">إلغاء</button></div><div id="categoryFormError" class="form-error"></div></div>
+      </section>
+
+      <section id="page-inventory" class="page">
+        <div class="page-actions"><div><h2>المخزون والموردون</h2><p>متابعة الخامات وأرصدة المخزن وتواريخ الإنتاج والانتهاء</p></div><button id="showInventoryForm" class="btn btn-primary">＋ خامة جديدة</button></div>
+        <div id="inventoryFormCard" class="form-card hidden"><div class="form-grid"><label>اسم الخامة *<input id="newStockName"></label><label>الوحدة<input id="newStockUnit" value="كجم"></label><label>الرصيد الحالي<input id="newStockQty" type="number" min="0" step="0.001" value="0"></label><label>حد التنبيه<input id="newStockMin" type="number" min="0" step="0.001" value="0"></label><label>تكلفة الوحدة<input id="newStockCost" type="number" min="0" step="0.01" value="0"></label><label>تاريخ الإنتاج<input id="newStockProdDate" type="date"></label><label>تاريخ الانتهاء<input id="newStockExpiryDate" type="date"></label></div><div class="form-footer"><button id="saveInventoryBtn" class="btn btn-primary">حفظ الخامة</button><button id="cancelInventoryBtn" class="btn btn-soft">إلغاء</button></div><div id="inventoryFormError" class="form-error"></div></div>
+        <div class="list-toolbar"><span id="inventoryCount" class="muted">0 خامة</span></div>
+        <div class="table-card"><table><thead><tr><th>الخامة</th><th>الرصيد</th><th>الوحدة</th><th>حد التنبيه</th><th>تكلفة الوحدة</th><th>تاريخ الإنتاج</th><th>تاريخ الانتهاء</th><th>الحالة</th><th></th></tr></thead><tbody id="inventoryTable"><tr><td colspan="9" class="table-empty">لا توجد خامات مسجلة</td></tr></tbody></table></div>
+        
+        <div class="section-heading table-heading"><div><h3>الموردون</h3><p>بيانات الموردين وأرصدة الشراء الآجل</p></div><button id="showSupplierForm" class="btn btn-soft">＋ إضافة مورد</button></div>
+        <div id="supplierFormCard" class="form-card hidden"><div class="form-grid"><label>اسم المورد *<input id="newSupplierName"></label><label>رقم الهاتف<input id="newSupplierPhone"></label><label>العنوان<input id="newSupplierAddress"></label><label>الرصيد الافتتاحي / الآجل<input id="newSupplierBalance" type="number" step="0.5" value="0"></label><label>ملاحظات<input id="newSupplierNotes"></label></div><div class="form-footer"><button id="saveSupplierBtn" class="btn btn-primary">حفظ المورد</button><button id="cancelSupplierBtn" class="btn btn-soft">إلغاء</button></div><div id="supplierFormError" class="form-error"></div></div>
+        <div class="table-card"><table><thead><tr><th>المورد</th><th>الهاتف</th><th>العنوان</th><th>الرصيد المستحق</th><th>ملاحظات</th></tr></thead><tbody id="suppliersTable"><tr><td colspan="5" class="table-empty">لا يوجد موردون مسجلون</td></tr></tbody></table></div>
+        <div class="section-heading table-heading"><div><h3>سجل حركات المخزون</h3><p>آخر 200 حركة شراء وصرف واستهلاك وهالك وجرد</p></div><button id="refreshMovementsBtn" class="btn btn-soft">↻ تحديث السجل</button></div>
+        <div class="table-card"><table><thead><tr><th>الوقت</th><th>الخامة</th><th>النوع</th><th>الكمية</th><th>المرجع</th><th>ملاحظات</th><th>المنفذ</th></tr></thead><tbody id="stockMovementsTable"><tr><td colspan="7" class="table-empty">لا توجد حركات</td></tr></tbody></table></div>
+      </section>
+
+      <section id="page-recipes" class="page">
+        <div class="page-actions"><div><h2>مكونات الأصناف (الوصفات)</h2><p>إدارة تركيبة كل صنف وحساب التكلفة وهامش الربح تلقائيًا</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="seedDefaultRecipesBtn" class="btn btn-soft" type="button">⚡ مكونات افتراضية للأصناف والعروض</button><button id="showRecipeForm" class="btn btn-primary">＋ إعداد / تعديل وصفة</button></div></div>
+        <div id="recipeFormCard" class="form-card"><div class="section-heading"><div><h3>تركيبة / وصفة الصنف</h3><p>اختر صنف البيع وحدد كمية كل خامة يستهلكها</p></div><button class="icon-btn" id="closeRecipeForm" title="إخفاء">✕</button></div><label>صنف البيع<select id="recipeProduct"></select></label><div id="recipeLines" class="recipe-lines"></div>
+          <div class="recipe-photo-picker-wrap">
+            <div class="recipe-photo-head"><small>📷 اختر صورة الصنف / العرض (جودة عالية)</small><span id="recipeSelectedPhotoName" class="muted">بدون تغيير</span></div>
+            <div id="recipePhotoPicker" class="recipe-photo-picker"></div>
+          </div>
+          <div class="recipe-pricing-bar" id="recipePricingBar">
+            <div class="recipe-metric"><small>إجمالي تكلفة التحضير</small><strong id="recipeTotalCost">0.00 ج.م</strong></div>
+            <div class="recipe-metric"><label>هامش الربح (%)<input id="recipeMarginInput" type="number" step="1" value="40"></label><div class="margin-chips"><button type="button" data-margin-preset="25">25%</button><button type="button" data-margin-preset="35">35%</button><button type="button" data-margin-preset="45">45%</button><button type="button" data-margin-preset="55">55%</button><button type="button" data-margin-preset="70">70%</button></div></div>
+            <div class="recipe-metric"><label>سعر البيع (قابل للتعديل)<input id="recipeSellPriceInput" type="number" min="0" step="0.5" value="0"></label></div>
+            <div class="recipe-metric"><small>صافي ربح الوحدة</small><strong id="recipeUnitProfit" class="profit-pos">0.00 ج.م</strong></div>
+          </div>
+          <div class="form-footer"><button id="addRecipeLine" class="btn btn-soft" type="button">＋ إضافة مكون</button><button id="saveRecipeBtn" class="btn btn-primary" type="button">حفظ الوصفة وسعر البيع</button></div><div id="recipeFormError" class="form-error"></div></div>
+        <div class="section-heading table-heading"><div><h3>الوصفات المحفوظة</h3><p>مقارنة سعر البيع بتكلفة المكونات الفعلية</p></div></div>
+        <div class="table-card"><table><thead><tr><th>الصنف</th><th>سعر البيع</th><th>التكلفة (الوصفة)</th><th>مجمل الربح للوحدة</th><th>المكونات</th><th></th></tr></thead><tbody id="recipesTable"><tr><td colspan="6" class="table-empty">لا توجد وصفات محفوظة بعد</td></tr></tbody></table></div>
+      </section>
+
+      <section id="page-smart-offers" class="page">
+        <div class="page-actions">
+          <div><h2>✨ العروض والخصومات الذكية</h2><p>اقتراحات تلقائية حسب رواقد الخامات وقرب الصلاحية، وتنبيهات رفع الأسعار عند تغيّر سعر الشراء</p></div>
+          <button id="refreshSmartOffersBtn" class="btn btn-primary" type="button">🔄 تحديث التحليل الذكي</button>
+        </div>
+
+        <div class="smart-section-card">
+          <div class="section-heading"><div><h3>📈 تنبيهات رفع الأسعار (عند تغيّر سعر شراء خامة)</h3><p>عند شراء أي خامة بسعر مختلف، يقترح النظام الأصناف المتأثرة ونسبة الزيادة المقترحة للحفاظ على هامش الربح</p></div></div>
+          <div id="smartPriceAlerts" class="smart-cards-grid"><div class="table-empty">لا توجد تغيّرات سعرية معلّقة حالياً</div></div>
+        </div>
+
+        <div class="smart-section-card smart-sim-card">
+          <div class="section-heading"><div><h3>🧮 محاكي سريع: لو تغيّر سعر شراء خامة</h3><p>جرّب سعر شراء جديد لأي خامة لترى فوراً الأصناف المتأثرة ونسبة الرفع المقترحة</p></div></div>
+          <div class="smart-sim-row">
+            <label>الخامة<select id="simIngSelect"></select></label>
+            <label>سعر الشراء الجديد<input id="simNewCostInput" type="number" step="1" min="0" placeholder="مثلاً 360"></label>
+            <button id="runCostSimBtn" class="btn btn-primary" type="button">احسب نسبة الرفع</button>
+          </div>
+          <div id="simResultsBox" class="smart-sim-results"></div>
+        </div>
+
+        <div class="smart-section-card">
+          <div class="section-heading"><div><h3>🏷️ اقتراحات العروض والخصومات (رواقد المخزون والصلاحية)</h3><p>خصومات ذكية تلقائية لتصريف الخامات المرتفعة أو القريبة من انتهاء الصلاحية مع الحفاظ على ربح آمن</p></div></div>
+          <div id="smartOfferSuggestions" class="smart-cards-grid"><div class="table-empty">جاري تحليل المخزون والصلاحية...</div></div>
+        </div>
+      </section>
+
+      <section id="page-stock-alerts" class="page">
+        <div class="page-actions">
+          <div><h2>⏳ الرواقد وقرب الانتهاء والمنتهية</h2><p>متابعة شاملة للخامات المنتهية أو القريبة من انتهاء الصلاحية والرواقد المرتفعة بالمخزن</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="refreshStockAlertsBtn" class="btn btn-primary" type="button">🔄 تحديث</button>
+          </div>
+        </div>
+        <div class="shift-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+          <div class="metric-card alert-kpi-expired"><small>🔴 منتهية الصلاحية</small><strong id="kpiExpiredCount">0</strong></div>
+          <div class="metric-card alert-kpi-soon"><small>🟡 قريبة الانتهاء (≤7 أيام)</small><strong id="kpiSoonCount">0</strong></div>
+          <div class="metric-card alert-kpi-stagnant"><small>🟠 رواقد مخزون</small><strong id="kpiStagnantCount">0</strong></div>
+          <div class="metric-card"><small>💰 قيمة المخزون المعرّض</small><strong id="kpiAtRiskValue">0.00 ج.م</strong></div>
+        </div>
+        <div class="stock-alert-tabs" id="stockAlertTabs">
+          <button type="button" class="category-chip active" data-sa-filter="all">الكل</button>
+          <button type="button" class="category-chip" data-sa-filter="expired">🔴 منتهية الصلاحية</button>
+          <button type="button" class="category-chip" data-sa-filter="soon">🟡 قريبة الانتهاء</button>
+          <button type="button" class="category-chip" data-sa-filter="stagnant">🟠 رواقد</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead><tr><th>الخامة</th><th>التصنيف</th><th>الرصيد</th><th>قيمة الرصيد</th><th>تاريخ الإنتاج</th><th>تاريخ الانتهاء</th><th>الأيام المتبقية</th><th>إجراء</th></tr></thead>
+            <tbody id="stockAlertsTable"><tr><td colspan="8" class="table-empty">لا توجد تنبيهات رواقد أو صلاحية حالياً</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="page-waste-losses" class="page">
+        <div class="page-actions">
+          <div><h2>🗑️ التوالف والخسائر</h2><p>تسجيل ومتابعة الهالك والتالف من الخامات وحساب قيمة الخسائر تلقائياً من تكلفة المخزون</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="newWasteBtn" class="btn btn-primary" type="button">+ تسجيل تالف / خسارة</button>
+            <button id="refreshWasteBtn" class="btn btn-secondary" type="button">🔄 تحديث</button>
+          </div>
+        </div>
+        <div class="shift-grid" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr))">
+          <div class="metric-card alert-kpi-expired"><small>💸 إجمالي الخسائر</small><strong id="kpiWasteTotalValue">0.00 ج.م</strong></div>
+          <div class="metric-card alert-kpi-soon"><small>📦 عدد حالات الهالك</small><strong id="kpiWasteCount">0</strong></div>
+          <div class="metric-card alert-kpi-stagnant"><small>📅 خسائر اليوم</small><strong id="kpiWasteTodayValue">0.00 ج.م</strong></div>
+          <div class="metric-card"><small>⚠️ أعلى خامة خسارة</small><strong id="kpiWasteTopItem">—</strong></div>
+        </div>
+        <div id="wasteFormCard" class="panel-card waste-form-card hidden">
+          <div class="waste-form-head">
+            <h3>📝 تسجيل تالف / خسارة جديدة</h3>
+            <button id="closeWasteFormBtn" class="btn btn-secondary" type="button">إغلاق</button>
+          </div>
+          <form id="wasteForm" class="waste-form-grid">
+            <label>الخامة<select id="wasteItemSelect" required></select></label>
+            <label>الكمية التالفة<input id="wasteQty" type="number" step="0.01" min="0.01" required placeholder="مثال: 1.5"></label>
+            <label>سبب التلف / الخسارة
+              <select id="wasteReason" required>
+                <option value="انتهاء صلاحية">انتهاء صلاحية</option>
+                <option value="تلف تخزين / تبريد">تلف تخزين / تبريد</option>
+                <option value="حرق / خطأ تجهيز">حرق / خطأ تجهيز</option>
+                <option value="انسكاب / كسر">انسكاب / كسر</option>
+                <option value="مرتجع عميل غير صالح">مرتجع عميل غير صالح</option>
+                <option value="فرق جرد / عجز">فرق جرد / عجز</option>
+                <option value="أخرى">أخرى</option>
+              </select>
+            </label>
+            <label>ملاحظة إضافية<input id="wasteNote" type="text" placeholder="تفاصيل اختيارية (مثال: بسبب انقطاع الكهرباء)"></label>
+            <div class="waste-form-footer">
+              <div id="wasteCostPreview" class="waste-cost-preview">الخسارة التقديرية: <strong>0.00 ج.م</strong></div>
+              <button id="saveWasteBtn" class="btn btn-primary" type="submit">حفظ وخصم من المخزون</button>
+            </div>
+          </form>
+        </div>
+        <div class="stock-alert-tabs" id="wasteFilterTabs">
+          <button type="button" class="category-chip active" data-wl-filter="all">الكل</button>
+          <button type="button" class="category-chip" data-wl-filter="today">📅 اليوم</button>
+          <button type="button" class="category-chip" data-wl-filter="week">آخر 7 أيام</button>
+          <button type="button" class="category-chip" data-wl-filter="انتهاء صلاحية">انتهاء صلاحية</button>
+          <button type="button" class="category-chip" data-wl-filter="تلف تخزين">تلف تخزين</button>
+          <button type="button" class="category-chip" data-wl-filter="حرق">حرق / تجهيز</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead><tr><th>التاريخ</th><th>الخامة</th><th>الكمية التالفة</th><th>تكلفة الوحدة</th><th>إجمالي الخسارة</th><th>السبب / الملاحظة</th><th>المسجِّل</th></tr></thead>
+            <tbody id="wasteTable"><tr><td colspan="7" class="table-empty">لا توجد توالف أو خسائر مسجلة بعد</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="page-shifts" class="page">
+        <div class="page-actions"><div><h2>الورديات والخزينة</h2><p>فتح وإقفال الوردية ومراجعة النقدية</p></div><span id="shiftStatePill" class="state-pill">لا توجد وردية مفتوحة</span></div>
+        <div class="shift-grid"><div class="metric-card"><small>رصيد بداية الوردية</small><strong id="shiftOpeningMetric">—</strong></div><div class="metric-card"><small>مبيعات نقدية</small><strong id="shiftCashMetric">—</strong></div><div class="metric-card"><small>مبيعات إلكترونية</small><strong id="shiftOtherMetric">—</strong></div><div class="metric-card"><small>مصروفات وسحوبات</small><strong id="shiftExpensesMetric">—</strong></div><div class="metric-card highlight-metric"><small>النقدية المتوقعة بالدرج</small><strong id="shiftExpectedMetric">—</strong></div></div>
+        <div class="split-cards"><div class="form-card"><h3>إدارة الوردية</h3><label>رصيد البداية / النقدية الفعلية<input id="shiftCashInput" type="number" min="0" step="0.5" value="0"></label><label>ملاحظات<textarea id="shiftNotesInput" rows="2"></textarea></label><div class="form-footer"><button class="btn btn-primary" id="openShiftBtn">فتح وردية</button><button class="btn btn-danger" id="closeShiftBtn">إقفال الوردية</button></div><div id="shiftMessage" class="form-error"></div></div><div class="form-card"><h3>تسجيل حركة خزينة</h3><label>نوع الحركة<select id="cashMovementKind"><option value="expense">مصروف</option><option value="income">إيراد إضافي</option><option value="deposit">إيداع</option><option value="withdrawal">سحب</option></select></label><label>المبلغ<input id="cashMovementAmount" type="number" min="0" step="0.5"></label><label>البيان<input id="cashMovementDescription"></label><div class="form-footer"><button class="btn btn-primary" id="saveCashMovementBtn">تسجيل الحركة</button></div><div id="cashMovementMessage" class="form-error"></div></div></div>
+        <div class="section-heading table-heading"><div><h3>سجل الورديات</h3></div></div><div class="table-card"><table><thead><tr><th>رقم</th><th>المسؤول</th><th>الفتح</th><th>الإقفال</th><th>رصيد البداية</th><th>النقدية الفعلية</th><th>العجز / الزيادة</th></tr></thead><tbody id="shiftsTable"><tr><td colspan="7" class="table-empty">لا توجد ورديات</td></tr></tbody></table></div>
+        <div class="section-heading table-heading"><div><h3>سجل حركات الخزينة</h3><p>المصروفات والإيرادات والإيداعات والسحوبات</p></div></div>
+        <div class="table-card"><table><thead><tr><th>الوقت</th><th>النوع</th><th>المبلغ</th><th>البيان</th><th>المنفذ</th></tr></thead><tbody id="cashMovementsTable"><tr><td colspan="5" class="table-empty">لا توجد حركات خزينة</td></tr></tbody></table></div>
+      </section>
+
+      <section id="page-reports" class="page">
+        <div class="page-actions"><div><h2>التقارير</h2><p>ملخص المبيعات والتكلفة والمصروفات</p></div><div class="inline-actions"><input id="reportDate" type="date"><button id="loadReportBtn" class="btn btn-primary">عرض التقرير</button><button id="exportReportCsvBtn" class="btn btn-soft">تصدير CSV</button></div></div>
+        <div class="report-metrics"><div class="metric-card"><small>صافي المبيعات</small><strong id="reportSales">0.00 ج.م</strong></div><div class="metric-card"><small>تكلفة البضاعة المباعة</small><strong id="reportCost">0.00 ج.م</strong></div><div class="metric-card"><small>مجمل الربح</small><strong id="reportGross">0.00 ج.م</strong></div><div class="metric-card"><small>المصروفات</small><strong id="reportExpenses">0.00 ج.م</strong></div><div class="metric-card highlight-metric"><small>صافي الربح التقديري</small><strong id="reportNet">0.00 ج.م</strong></div></div>
+        <div id="reportNote" class="notice">لا تعرض التقارير أرقامًا تجريبية. ستظهر بيانات اليوم الفعلية بعد تسجيل المبيعات.</div>
+        <div class="split-cards"><div class="table-card"><div class="table-card-title">المبيعات حسب وسيلة الدفع</div><table><thead><tr><th>الوسيلة</th><th>عدد الفواتير</th><th>الإجمالي</th></tr></thead><tbody id="paymentReportTable"></tbody></table></div><div class="table-card"><div class="table-card-title">الأصناف الأكثر مبيعًا</div><table><thead><tr><th>الصنف</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody id="topItemsTable"></tbody></table></div></div>
+        <div class="section-heading table-heading"><div><h3>سجل التدقيق والعمليات الحساسة</h3><p>يُوثّق اسم المستخدم والتوقيت لكل عملية</p></div></div>
+        <div class="table-card"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>الكيان</th><th>المعرّف</th></tr></thead><tbody id="auditLogsTable"><tr><td colspan="5" class="table-empty">لا توجد سجلات</td></tr></tbody></table></div>
+      </section>
+
+      <section id="page-settings" class="page">
+        <div class="page-actions"><div><h2>الإعدادات والنسخ الاحتياطي</h2><p>بيانات المحل وتفضيلات الشاشات وحماية البيانات</p></div></div>
+        <div class="settings-grid"><div class="form-card"><h3>بيانات المحل</h3><label>اسم المحل<input id="settingShopName"></label><label>رقم الهاتف<input id="settingShopPhone"></label><label>العنوان<input id="settingShopAddress"></label><label>قالب رسالة واتساب<textarea id="settingWhatsAppTemplate" rows="5"></textarea></label><small class="muted">المتغيرات: {shop_name} و {order_no} و {items} و {total}</small><div class="form-footer"><button class="btn btn-primary" id="saveSettingsBtn">حفظ الإعدادات</button></div><div id="settingsMessage" class="form-error"></div></div>
+        <div class="form-card"><h3>تفضيلات الكاشير</h3><label>حجم بطاقات الأصناف<select id="settingCardSize"><option value="auto">تلقائي</option><option value="large">كبير</option><option value="medium">متوسط</option><option value="small">صغير</option></select></label><label>عرض الصور<select id="settingShowImages"><option value="1">إظهار الصور</option><option value="0">إخفاء الصور</option></select></label><label>عرض الفاتورة الحرارية<select id="settingReceiptWidth"><option value="80">80 مم</option><option value="58">58 مم</option></select></label><div class="form-footer"><button id="saveDisplaySettingsBtn" class="btn btn-primary">حفظ التفضيلات</button></div></div>
+        <div class="form-card backup-card"><h3>النسخ الاحتياطي</h3><p class="muted">إنشاء نسخة متسقة من قاعدة البيانات دون إيقاف البيع.</p><button id="createBackupBtn" class="btn btn-primary">إنشاء نسخة احتياطية الآن</button><div id="backupMessage" class="form-error"></div><div class="backup-list-title">النسخ المتاحة</div><div id="backupList" class="backup-list"></div><small class="muted">احتفظ بنسخة خارج جهاز الكاشير دوريًا. الاستعادة تتطلب إيقاف السيرفر واستبدال قاعدة البيانات بعد أخذ نسخة إضافية.</small></div>
+        <div class="form-card" id="updatesCard"><h3>التحديث التلقائي للبرنامج</h3><p class="muted">يفحص السيرفر التحديثات دوريًا، ويتحقق من بصمة الحزمة، ويحفظها لتثبيتها تلقائيًا عند إعادة تشغيل السيرفر. لا يتم تعديل قاعدة البيانات أو ملفات النسخ الاحتياطي.</p><div class="system-row"><span>الإصدار الحالي</span><strong id="currentAppVersion">—</strong></div><label>رابط ملف تعريف التحديث HTTPS<input id="updateManifestUrl" type="url" placeholder="https://example.com/grill-smart/manifest.json" dir="ltr"></label><div class="form-footer"><button id="saveUpdateSourceBtn" class="btn btn-soft">حفظ رابط التحديث</button><button id="checkUpdateBtn" class="btn btn-primary">فحص وتنزيل التحديث</button></div><div id="updateMessage" class="form-error" aria-live="polite"></div><small class="muted">يجب استضافة ملف manifest.json وحزمة ZIP على رابط HTTPS. جميع الأجهزة تتلقى النسخة الجديدة من السيرفر الرئيسي بعد إعادة تشغيله.</small></div>
+        <div class="form-card"><h3>حالة النظام</h3><div class="system-row"><span>قاعدة البيانات</span><strong id="databaseHealth">جارٍ الفحص</strong></div><div class="system-row"><span>طريقة العمل</span><strong>سيرفر محلي / شبكة LAN</strong></div><div class="system-row"><span>الاتصال بالإنترنت</span><strong>غير مطلوب للبيع المحلي</strong></div><div class="system-row"><span>المزامنة</span><strong>فورية عبر السيرفر المحلي</strong></div><div class="system-row"><span>النسخ التلقائي</span><strong>مرة يوميًا</strong></div></div>
+        <div class="form-card" id="userManagementCard"><h3>المستخدمون والصلاحيات</h3><div class="form-grid"><label>اسم المستخدم<input id="newUsername" minlength="3"></label><label>كلمة المرور<input id="newUserPassword" type="password" minlength="8"></label><label>الدور<select id="newUserRole"><option value="cashier">الكاشير</option><option value="manager">مدير المحل</option><option value="kitchen">المطبخ</option><option value="inventory">مسؤول المخزون</option><option value="accountant">المحاسب</option><option value="delivery">مسؤول الدليفري</option></select></label></div><div class="form-footer"><button class="btn btn-primary" id="createUserBtn">إنشاء المستخدم</button></div><div id="userMessage" class="form-error"></div><div class="table-card" style="margin-top:14px"><table><thead><tr><th>المستخدم</th><th>الدور</th><th>الحالة</th><th></th></tr></thead><tbody id="usersTable"><tr><td colspan="4" class="table-empty">جارٍ تحميل المستخدمين</td></tr></tbody></table></div></div>
+        <div class="form-card"><h3>تغيير كلمة المرور الخاصة بي</h3><div class="form-grid"><label>كلمة المرور الحالية<input id="oldPassword" type="password"></label><label>كلمة المرور الجديدة<input id="newPassword" type="password" minlength="8"></label></div><div class="form-footer"><button class="btn btn-primary" id="changePasswordBtn">تغيير كلمة المرور</button></div><div id="passwordMessage" class="form-error"></div></div></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden"><div id="modalContent" class="modal-card"></div></div>
+  <div id="toastHost" class="toast-host" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
