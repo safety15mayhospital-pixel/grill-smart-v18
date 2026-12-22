@@ -1,0 +1,24 @@
+# Local runtime data and secrets
+.env
+.env.*
+!.env.example
+data/*.db
+data/*.sqlite*
+backups/*.db
+backups/*.sqlite*
+*.db
+*.sqlite
+*.sqlite3
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
