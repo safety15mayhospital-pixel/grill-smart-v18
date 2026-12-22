@@ -1,0 +1,116 @@
+name: Import Grill Smart V18 ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "grill-smart-v18-upload-clean.zip"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-grill-smart-v18
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Require private repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          visibility="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .visibility)"
+          if [ "$visibility" != "private" ]; then
+            echo "::error::This repository is public. Change it to Private before uploading the project ZIP."
+            exit 1
+          fi
+
+      - name: Safely extract and validate V18 archive
+        id: extract
+        env:
+          ZIP_PATH: grill-smart-v18-upload-clean.zip
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          import pathlib
+          import zipfile
+
+          workspace = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          archive = (workspace / os.environ["ZIP_PATH"]).resolve()
+          archive.relative_to(workspace)
+          if not archive.is_file():
+              raise SystemExit("V18 ZIP was not found at repository root.")
+
+          target = pathlib.Path(os.environ["RUNNER_TEMP"]) / "grill-smart-v18"
+          target.mkdir(parents=True, exist_ok=True)
+
+          with zipfile.ZipFile(archive) as zf:
+              for info in zf.infolist():
+                  path = pathlib.PurePosixPath(info.filename)
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit(f"Unsafe archive path: {info.filename}")
+                  if any(part in {".git", "__pycache__"} for part in path.parts):
+                      continue
+                  if pathlib.Path(path.name).suffix.lower() in {
+                      ".db", ".sqlite", ".sqlite3", ".pyc"
+                  }:
+                      continue
+
+                  destination = target.joinpath(*path.parts)
+                  if info.is_dir():
+                      destination.mkdir(parents=True, exist_ok=True)
+                  else:
+                      destination.parent.mkdir(parents=True, exist_ok=True)
+                      with zf.open(info) as src, destination.open("wb") as dst:
+                          dst.write(src.read())
+
+          source = target / "grill-smart"
+          required = [
+              source / "server.py",
+              source / "static" / "app.js",
+              source / "templates" / "index.html",
+              source / "tests" / "smoke_test.py",
+          ]
+          missing = [str(path) for path in required if not path.is_file()]
+          if missing:
+              raise SystemExit("Invalid V18 archive; missing: " + ", ".join(missing))
+          PY
+          echo "source_dir=$RUNNER_TEMP/grill-smart-v18/grill-smart" >> "$GITHUB_OUTPUT"
+
+      - name: Run smoke tests before replacing repository files
+        env:
+          SOURCE_DIR: ${{ steps.extract.outputs.source_dir }}
+        run: |
+          set -euo pipefail
+          cd "$SOURCE_DIR"
+          python tests/smoke_test.py
+
+      - name: Replace repository files after successful tests
+        env:
+          SOURCE_DIR: ${{ steps.extract.outputs.source_dir }}
+        run: |
+          set -euo pipefail
+          rsync -a --delete --exclude='.git/' --exclude='.github/' "$SOURCE_DIR/" "$GITHUB_WORKSPACE/"
+          if find . -type f \( -name '*.db' -o -name '*.sqlite' -o -name '*.sqlite3' -o -name '*.pyc' \) -print -quit | grep -q .; then
+            echo "::error::Database or compiled Python file was unexpectedly included."
+            exit 1
+          fi
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No file changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import Grill Smart V18 local server"
+          git push origin HEAD:main
